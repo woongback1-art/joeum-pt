@@ -368,11 +368,16 @@ function dietMemberView() {
   if (!S.dietRows || S.dietRows.memberId !== m.id) return '<div class="stack16">' + head + '<div class="card muted">불러오는 중…</div></div>';
   const rows = S.dietRows.rows;
   const d = S.diet;
-  const weeks = rows.length ? '<div class="card no-print"><div class="small b mb8">저장된 식단표</div><div class="row gap6 wrap">' + rows.map((r) =>
-    '<button type="button" class="chip' + (d && d.id === r.id ? ' on dark' : '') + '" data-act="openDiet" data-id="' + r.id + '" aria-pressed="' + (!!d && d.id === r.id) + '">' + dietRange(r.start_date, dietN(r)) + '' + '</button>').join('') + '</div></div>' : '';
+  const canDel = (r) => isAdmin() || r.trainer_id === S.me.id;
+  const weeks = rows.length ? '<div class="card no-print"><div class="small b mb8">저장된 식단표</div><div class="stack4">' + rows.map((r) => {
+    const on = d && d.id === r.id;
+    return '<div class="diet-row' + (on ? ' on' : '') + '"><button type="button" class="link grow left" data-act="openDiet" data-id="' + r.id + '" aria-pressed="' + on + '"><b>' + dietRange(r.start_date, dietN(r)) + '</b>' + (on ? ' <span class="small">· 보는 중</span>' : '') + (r.member_updated_at ? '<br><span class="small muted">회원 작성 ' + md(localDate(r.member_updated_at)) + '</span>' : '') + '</button>' +
+      '<button type="button" class="btn btn-sm" data-act="editDietDates" data-id="' + r.id + '" aria-label="' + esc(dietRange(r.start_date, dietN(r))) + ' 날짜 수정">날짜 수정</button>' +
+      (canDel(r) ? '<button type="button" class="btn btn-sm danger-text" data-act="deleteDiet" data-id="' + r.id + '" aria-label="' + esc(dietRange(r.start_date, dietN(r))) + ' 삭제">삭제</button>' : '') + '</div>';
+  }).join('') + '</div></div>' : '';
   if (!d) return '<div class="stack16">' + head + weeks + '<div class="card muted">아직 식단표가 없어요. <b>+ 새 식단표</b>를 눌러 시작하세요.</div></div>';
   const editor = '<div class="card stack">' +
-    '<div class="row-between wrap gap8 no-print"><div class="row gap8 wrap"><label for="diet-start" class="small b">시작 날짜</label><input id="diet-start" type="date" data-dietstart="1" value="' + esc(d.start_date) + '" style="width:auto"><label for="diet-end" class="small b">끝 날짜</label><input id="diet-end" type="date" data-dietend="1" min="' + esc(d.start_date) + '" max="' + esc(addDays(d.start_date, DIET_MAX_DAYS - 1)) + '" value="' + esc(addDays(d.start_date, dietN(d) - 1)) + '" style="width:auto"><span class="muted small">' + dietRange(d.start_date, dietN(d)) + '</span></div>' +
+    '<div class="row-between wrap gap8 no-print"><div class="row gap8 wrap"><b>' + dietRange(d.start_date, dietN(d)) + '</b><button type="button" class="btn btn-sm" data-act="editDietDates" data-id="' + (d.id || '') + '">날짜 수정</button></div>' +
     '<span id="diet-dirty" class="small ' + (S.dietDirty ? 'danger-text' : 'muted') + '">' + (S.dietDirty ? '저장 안 한 내용이 있어요' : d.id ? '저장됨' : '') + '</span></div>' +
     (d.member_updated_at ? '<div class="form-ok small no-print">회원이 ' + md(localDate(d.member_updated_at)) + ' ' + localTime(d.member_updated_at) + '에 마지막으로 적었어요.</div>' : '<div class="muted small no-print">회원은 <b>식단 링크</b> 하나로 계속 적어요. 새 식단표를 만들면 같은 링크에 자동으로 나와요. 링크는 처음 한 번만 보내면 돼요.</div>') +
     dietSheet(d, !S.printing, m.name) +
@@ -380,7 +385,7 @@ function dietMemberView() {
     '<div class="row gap8 wrap no-print"><button type="button" class="btn btn-primary" data-act="saveDiet"' + (S.busy ? ' disabled' : '') + '>' + (S.busy ? '저장 중…' : '저장') + '</button>' +
     '<button type="button" class="btn" data-act="shareDiet"' + (S.busy ? ' disabled' : '') + '>회원 식단 링크 보내기</button>' +
     '<button type="button" class="btn" data-act="printDiet">인쇄 · PDF 저장</button>' +
-    (d.id ? '<button type="button" class="btn danger-text" data-act="deleteDiet">삭제</button>' : '<button type="button" class="btn" data-act="cancelDiet">취소</button>') + '</div>' +
+    (d.id ? (isAdmin() || d.trainer_id === S.me.id ? '<button type="button" class="btn danger-text" data-act="deleteDiet" data-id="' + d.id + '">삭제</button>' : '') : '<button type="button" class="btn" data-act="cancelDiet">취소</button>') + '</div>' +
     '</div>';
   return '<div class="stack16">' + head + weeks + editor + '</div>';
 }
@@ -1360,6 +1365,12 @@ function modalView() {
       '<div class="row gap6 wrap"><button type="button" class="chip" data-act="blockDays" data-v="1,2,3,4,5">평일</button><button type="button" class="chip" data-act="blockDays" data-v="6,0">주말</button><button type="button" class="chip" data-act="blockDays" data-v="1,2,3,4,5,6,0">매일</button></div></fieldset>' +
       '<div class="row gap8"><div class="grow stack4">' + field('bl-start', '시작', '<select id="bl-start" name="start_time">' + times.map((t) => '<option' + (t === st ? ' selected' : '') + '>' + t + '</option>').join('') + '</select>') + '</div><div class="grow stack4">' + field('bl-end', '끝', '<select id="bl-end" name="end_time">' + times.map((t) => '<option' + (t === en ? ' selected' : '') + '>' + t + '</option>').join('') + '</select>') + '</div></div>';
     if (b) body += '<button type="button" class="link small left danger-text" data-act="deleteBlock" data-id="' + b.id + '">이 고정 스케줄 삭제</button>';
+  } else if (md_.type === 'dietDates') {
+    const r = md_.row;
+    title = '식단표 날짜 수정';
+    submit = 'saveDietDates';
+    body = '<div class="row gap8"><div class="grow stack4">' + field('dd-start', '시작 날짜', '<input id="dd-start" name="start" type="date" required value="' + esc(r.start_date) + '">') + '</div><div class="grow stack4">' + field('dd-end', '끝 날짜', '<input id="dd-end" name="end" type="date" required value="' + esc(addDays(r.start_date, dietN(r) - 1)) + '">') + '</div></div>' +
+      '<p class="small muted">적힌 내용은 순서대로 따라가요. 예를 들어 첫째 날에 적은 내용은 바꾼 시작 날짜로 옮겨져요. 기간을 줄이면 빠진 날의 내용은 지워져요. 최대 ' + DIET_MAX_DAYS + '일까지 정할 수 있어요.</p>';
   } else if (md_.type === 'share') {
     title = md_.kind === 'diet' ? '회원에게 식단표 보내기' : '회원에게 일지 보내기';
     body = '<p class="small">' + esc(md_.memberName) + ' 회원님 전용 링크예요. ' + (md_.kind === 'diet' ? '회원마다 하나뿐인 고정 링크예요. 회원은 로그인 없이 이 링크로 계속 식단을 적어요. 새 식단표를 만들면 같은 링크에 자동으로 나와요.' : '로그인 없이 운동 내용과 영상을 볼 수 있어요.') + '</p>' +
@@ -1603,7 +1614,22 @@ const actions = {
     const url = dietLink(m);
     setTimeout(() => { S.modal = { type: 'share', kind: 'diet', journalId: m.id, memberName: m.name, url, text: dietShareText(m.name, url) }; render(); }, 0);
   }) || (S.modal.okMsg = '새 링크를 만들었어요. 회원에게 다시 보내 주세요.'),
-  deleteDiet: () => { const d = S.diet; confirmBox('식단표 삭제', dietRange(d.start_date, dietN(d)) + ' 식단표를 지울까요? 되돌릴 수 없어요.', '삭제', async () => { await api.remove('diets', d.id); S.dietDirty = false; S.diet = null; await loadDiets(); }); },
+  editDietDates: (d) => {
+    syncDietInputs();
+    const row = d.id ? (S.diet && S.diet.id === d.id ? S.diet : S.dietRows.rows.find((x) => x.id === d.id)) : S.diet;
+    S.modal = { type: 'dietDates', row };
+    render();
+  },
+  deleteDiet: (d) => {
+    const r = S.dietRows.rows.find((x) => x.id === (d.id || (S.diet && S.diet.id)));
+    if (!r) return;
+    confirmBox('식단표 삭제', dietRange(r.start_date, dietN(r)) + ' 식단표를 지울까요? 회원이 적은 내용도 같이 지워지고, 되돌릴 수 없어요.', '삭제', async () => {
+      const del = await api.remove('diets', r.id);
+      if (Array.isArray(del) && !del.length) throw new Error('지울 권한이 없어요. 관리자나 만든 강사만 지울 수 있어요.');
+      if (S.diet && S.diet.id === r.id) { S.dietDirty = false; S.diet = null; }
+      await loadDiets();
+    });
+  },
   dietDay: (d) => { syncDietInputs(); S.dietDay = Number(d.v); render(); window.scrollTo(0, 0); },
   saveSharedDiet: () => saveSharedDiet(),
   pickMemberDiet: async (d) => { if (S.dietDirty) await saveSharedDiet(); await loadMemberDiet(S.shared.token, d.id); window.scrollTo(0, 0); },
@@ -1880,6 +1906,21 @@ const submits = {
     await refreshAfterSessionChange();
   }, '예약을 저장했어요.'),
 
+  saveDietDates: (v) => run(async () => {
+    const r = S.modal.row;
+    const n = daysBetween(v.start, v.end) + 1;
+    if (n < 1) throw new Error('끝 날짜는 시작 날짜와 같거나 뒤여야 해요.');
+    if (n > DIET_MAX_DAYS) throw new Error('한 장에 최대 ' + DIET_MAX_DAYS + '일까지 만들 수 있어요.');
+    const open = S.diet && (S.diet === r || (r.id && S.diet.id === r.id));
+    if (!r.id) { S.diet.start_date = v.start; S.diet.num_days = n; S.diet.days = fitDietDays(S.diet.days, n); S.dietDirty = true; S.modal = null; return; }
+    const fresh = (await api.select('diets', { filters: [['id', 'eq', r.id]] }))[0];
+    const baseDays = open && S.dietDaysEdited ? S.diet.days : fresh.days;
+    await api.update('diets', r.id, { start_date: v.start, num_days: n, days: fitDietDays(baseDays, n), updated_at: new Date().toISOString() });
+    if (open) { S.dietDirty = false; S.dietDaysEdited = false; }
+    S.modal = null;
+    await loadDiets();
+    await loadDietRows(r.member_id, r.id);
+  }, '날짜를 바꿨어요.'),
   saveBlock: (v, form) => run(async () => {
     const days = [...form.querySelectorAll('input[name=day]:checked')].map((el) => Number(el.value));
     if (!days.length) throw new Error('요일을 하나 이상 골라 주세요.');
