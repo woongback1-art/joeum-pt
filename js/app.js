@@ -798,7 +798,7 @@ function weekView(ws) {
       const w = 100 / L.n;
       const pos = 'left:calc(' + (L.i * w) + '% + 2px);width:calc(' + w + '% - 4px);right:auto;';
       const narrow = L.n > 1;
-      inner += '<button type="button" class="ev' + (narrow ? ' ev-narrow' : '') + '" data-act="openSession" data-id="' + s.id + '" title="' + esc(localTime(s.starts_at) + ' ' + (m ? m.name : '?') + ' · ' + staffName(s.trainer_id) + tag) + '" style="top:' + top + 'px;height:' + h + 'px;' + pos + sessionBlockStyle(s, s.id === S.selSessionId) + '">' +
+      inner += '<button type="button" class="ev' + (narrow ? ' ev-narrow' : '') + (h < 40 ? ' ev-short' : '') + '" data-act="openSession" data-id="' + s.id + '" title="' + esc(localTime(s.starts_at) + ' ' + (m ? m.name : '?') + ' · ' + staffName(s.trainer_id) + tag) + '" style="top:' + top + 'px;height:' + h + 'px;' + pos + sessionBlockStyle(s, s.id === S.selSessionId) + '">' +
         (narrow
           ? '<b' + (s.status === 'canceled' ? ' class="strike"' : '') + '>' + esc(m ? m.name : '?') + '</b><span>' + localTime(s.starts_at) + '</span><span>' + esc(staffName(s.trainer_id)) + tag + '</span>'
           : '<b' + (s.status === 'canceled' ? ' class="strike"' : '') + '>' + localTime(s.starts_at) + ' ' + esc(m ? m.name : '?') + '</b><span>' + esc(staffName(s.trainer_id)) + tag + '</span>') + '</button>';
@@ -873,7 +873,8 @@ function blocksView() {
       const hgt = Math.max(22, (timeMin(b.end_time) - timeMin(b.start_time)) / 60 * HOUR_PX - 2);
       const style = 'top:' + top + 'px;height:' + hgt + 'px;background:' + tint(color, 0.2) + ';border:1px solid ' + tint(color, 0.45) + ';color:#1D2120';
       const label = '<b>' + esc(b.title) + '</b><span>' + hm(b.start_time) + '–' + hm(b.end_time) + '</span>';
-      inner += canEdit ? '<button type="button" class="ev" style="' + style + '" data-act="editBlock" data-id="' + b.id + '" aria-label="' + esc(DOW[w] + ' ' + b.title + ' ' + hm(b.start_time) + '–' + hm(b.end_time) + ' 수정') + '">' + label + '</button>' : '<div class="ev" style="' + style + '">' + label + '</div>';
+      const cls = 'ev' + (hgt < 40 ? ' ev-short' : '');
+      inner += canEdit ? '<button type="button" class="' + cls + '" style="' + style + '" data-act="editBlock" data-id="' + b.id + '" aria-label="' + esc(DOW[w] + ' ' + b.title + ' ' + hm(b.start_time) + '–' + hm(b.end_time) + ' 수정') + '">' + label + '</button>' : '<div class="' + cls + '" style="' + style + '">' + label + '</div>';
     }
     cols += '<div class="wk-col" style="height:' + ((CAL_END - CAL_START) * HOUR_PX) + 'px">' + inner + '</div>';
   }

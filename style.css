@@ -261,3 +261,9 @@ button.blk { pointer-events: auto; cursor: pointer; text-align: left; font: inhe
 .diet-row { display: flex; align-items: center; gap: 6px; padding: 8px 10px; border: 1px solid #e4dfd5; border-radius: 10px; }
 .diet-row.on { border-color: #23634A; background: #f3faf6; }
 .diet-row .link { text-align: left; color: inherit; text-decoration: none; }
+/* 30분처럼 짧은 칸: 한 줄로 (이름 + 시간) */
+.ev.ev-short { flex-direction: row; align-items: center; gap: 4px; padding: 0 5px; line-height: 1.15; }
+.ev.ev-short b { flex: 0 0 auto; max-width: 100%; }
+.ev.ev-short span { flex: 1 1 0; min-width: 0; font-size: 10.5px; opacity: .85; }
+.ev.ev-narrow.ev-short { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; }
+.ev.ev-narrow.ev-short span { display: none; }
